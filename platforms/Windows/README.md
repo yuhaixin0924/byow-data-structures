@@ -1,5 +1,8 @@
 # Windows
 
+日常试玩只需双击启动游戏.vbs，仅显示游戏窗口；这是平台目录唯一的启动入口。交付包亦只保留此入口，底层 exe、DLL、素材及许可位于程序文件夹。
+首页按 B 进入遗迹研习，Tab 切换连通图与寻路对照；局内「看原理」会暂停游戏。地图首点选目标，再点同一格自动走，再点目标可停止，E 不再启停自动走。
+
 ## C++ 原生版
 
 源码构建需要 CMake 3.24+、Git 和 C++17 编译器。在仓库根目录配置并构建：
@@ -10,14 +13,14 @@ cmake --build build-native --config Release
 cmake --install build-native --prefix platforms/Windows/Native
 ```
 
-首次配置会获取 SFML 3.0.2。发行目录内含 `byow_native.exe`、SFML 与 MinGW DLL、字体和许可文件。安装后双击 `启动游戏.bat` 或 `Native/byow_native.exe` 即可运行，无需 Java、Python 或 IDE。
+首次配置会获取 SFML 3.0.2。安装后双击启动游戏.vbs，无需 Java、Python 或 IDE。
 
 首页可查看玩法帮助、选择角色或进入四季迷宫。每关在「出发」后开始倒计时，拾取时钟延长 30 秒。收集四朵花并抵达出口后，选关地图的花朵会恢复颜色，进度保存到当前 Windows 用户。游玩时按 Tab 切换全图与跟随镜头，按 M 切换声音。
 
-## Java 兼容版
+## 课程交付
 
-如果本机目录中已有 Windows 免安装包，可双击 `BYOW.exe` 运行；包内含 Java runtime 和 Windows C++ 引擎，无须另装 Java 或 Python。发行包不纳入 Git，因此新克隆的仓库默认没有该 exe。
+运行 python package_submission.py，生成包含程序、源码、测试和许可的 Windows ZIP，强制小于 100 MB。
 
-未安装原生版时，`启动游戏.bat` 会回退到 Java 兼容版。也可以用 `启动游戏.bat --java` 主动选择兼容版。脚本会优先运行已有的 `BYOW.exe`，否则调用仓库根目录的 `run.py`；从源码运行需要 Python 3.10+、JDK 17+ 和 C++17 编译器。
+启动游戏.vbs 只启动 C++ 原生版；未安装时提示按根目录 README.md 构建。
 
-免安装包是 Windows x86_64 构建产物。重新生成或更新包时，应在 Windows 上使用 JDK 17 的 `jpackage`，并将整个应用目录放在此处；大型 runtime 和二进制不纳入 Git。
+请完整解压课程 ZIP，再双击其中启动游戏.vbs。Windows x64 原生程序无需 JDK、Python 或编译器。请保留完整程序文件夹。

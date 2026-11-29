@@ -67,7 +67,10 @@ void containers() {
         if (reference.empty() || random() % 3) { int v = int(random()); reference.push_back(v); q.push(v); }
         else { require(q.pop() == reference.front(), "ring queue FIFO after wrap/grow"); reference.pop_front(); }
     }
+    const auto snapshot = q.snapshot();
+    require(std::vector<int>(reference.begin(), reference.end()) == snapshot, "queue snapshot preserves logical FIFO order after wrap/grow");
     while (!reference.empty()) { require(q.pop() == reference.front(), "queue drain"); reference.pop_front(); }
+    require(!snapshot.empty() && q.snapshot().empty(), "queue snapshots are independent of later mutations");
     require(q.empty(), "queue empty");
     bool threw = false; try { q.pop(); } catch (const std::logic_error&) { threw = true; }
     require(threw, "empty queue error");
@@ -75,7 +78,7 @@ void containers() {
     std::priority_queue<int, std::vector<int>, std::greater<int>> expected;
     for (int i = 0; i < 20000; ++i) {
         if (expected.empty() || random() % 2) { int v = int(random() % 100); heap.push(v); expected.push(v); }
-        else { require(heap.pop() == expected.top(), "heap matches independent priority queue"); expected.pop(); }
+        else { require(heap.snapshot().front() == expected.top(), "heap snapshot shows actual priority root"); require(heap.pop() == expected.top(), "heap matches independent priority queue"); expected.pop(); }
     }
     while (!expected.empty()) { require(heap.pop() == expected.top(), "heap drain"); expected.pop(); }
     require(heap.empty(), "heap empty");
@@ -88,6 +91,28 @@ void containers() {
 }
 
 void worlds() {
+    {
+        World demonstration(2026);
+        int bestDifference = 0;
+        for (const auto& room : demonstration.rooms) {
+            const int target = room.center();
+            bestDifference = std::max(bestDifference,
+                demonstration.search(demonstration.start, target, "BFS").cost -
+                demonstration.search(demonstration.start, target, "DIJKSTRA").cost);
+        }
+        require(bestDifference > 0, "fixed demonstration has a visible weighted-route contrast");
+        const auto traced = demonstration.search(demonstration.start, demonstration.exit, "BFS", true);
+        require(traced.frontier.size() == traced.order.size(), "demonstration queue trace matches expansion steps");
+        const auto weightedTrace = demonstration.search(demonstration.start, demonstration.exit, "ASTAR", true);
+        require(weightedTrace.frontier.size() == weightedTrace.order.size(), "demonstration heap trace matches expansion steps");
+        for (const auto* algorithm : {"BFS", "DIJKSTRA", "ASTAR"}) {
+            const auto normal = demonstration.search(demonstration.start, demonstration.exit, algorithm);
+            const auto trace = demonstration.search(demonstration.start, demonstration.exit, algorithm, true);
+            require(normal.frontier.empty(), "normal gameplay does not allocate trace snapshots");
+            require(trace.path == normal.path && trace.cost == normal.cost && trace.order == normal.order,
+                    "tracing does not change actual search results");
+        }
+    }
     int differing = 0;
     for (uint32_t seed = 0; seed < 200; ++seed) {
         World w(seed), again(seed);

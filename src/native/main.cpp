@@ -44,6 +44,13 @@ const sf::FloatRect SEED_BUTTON({534, 566}, {177, 45});
 const sf::FloatRect MAP_BUTTON({729, 566}, {177, 45});
 const sf::FloatRect HELP_BUTTON({534, 625}, {177, 45});
 const sf::FloatRect HERO_BUTTON({729, 625}, {177, 45});
+const sf::FloatRect DEMO_BUTTON({534, 681}, {372, 52});
+const sf::FloatRect DEMO_BACK({85, 790}, {188, 52});
+const sf::FloatRect DEMO_PREV({1005, 790}, {145, 52});
+const sf::FloatRect DEMO_NEXT({1172, 790}, {165, 52});
+const sf::FloatRect DEMO_GRAPH({985, 126}, {170, 46});
+const sf::FloatRect DEMO_PATH({1165, 126}, {170, 46});
+const sf::FloatRect DEMO_IN_GAME({SIDEBAR_CONTENT_X + 160.f, 309.f}, {71.f, 27.f});
 const sf::FloatRect MODAL_BACK({417, 690}, {183, 56});
 const sf::FloatRect HELP_BACK({148, 736}, {166, 45});
 
@@ -697,6 +704,12 @@ class App {
     bool overview = true, briefing = false, helpMode = false, heroMode = false, briefingFromMap = false;
     bool heroDetail = false, paused = false;
     bool armory = false, weaponHelp = false;
+    bool demoMode = false;
+    int demoPage = 0, demoStep = 0, demoAlgorithm = 0;
+    std::unique_ptr<relic::World> demoWorld;
+    std::vector<relic::Edge> demoCandidates;
+    std::array<relic::SearchResult, 3> demoSearches{};
+    int demoTarget = -1;
     unsigned shiftKeys = 0;
     bool shiftCombo = false;
     std::string ultimateTitle;
@@ -831,16 +844,14 @@ private:
             if (*activeLevel < relic::weapons.size() && !cleared[*activeLevel]) newWeapon = *activeLevel;
             endingPending = !cleared[*activeLevel] && std::count(cleared.begin(),cleared.end(),true)==7;
             recordClear(*activeLevel);
-            readingStory = true;
         }
     }
 
-    bool readingStory = false;
-
     void finishResult() {
-
+        const bool openBook = endingPending;
+        endingPending = false;
         showMap();
-        if (endingPending) { archive=8; endingPending=false; }
+        if (openBook && bookUnlocked()) archive = 0;
     }
 
     void showMap() {
@@ -848,7 +859,6 @@ private:
         music.setExpedition(false);
         session.reset();
         activeLevel.reset();
-        readingStory = false;
         resultsMode = seedMode = autoWalk = briefing = paused = false;
         held.clear();
         mapMode = true;
@@ -936,7 +946,7 @@ private:
         ultimateUntil = {};
         shiftKeys = 0;
         activeLevel = level;
-        readingStory = level.has_value();
+        endingPending = false;
         cameraCenter = MAZE_AREA.getCenter();
         cameraZoom = 1.f;
         cameraUpdated = Clock::now();
@@ -1144,21 +1154,49 @@ private:
 
     void click() { music.play(Music::Cue::Click); }
 
+    void openDemo() {
+        if (!demoWorld) {
+            demoWorld = std::make_unique<relic::World>(2026);
+            for (int a = 0; a < static_cast<int>(demoWorld->rooms.size()); ++a)
+                for (int b = a + 1; b < static_cast<int>(demoWorld->rooms.size()); ++b)
+                    demoCandidates.push_back({a, b, relic::manhattan(demoWorld->rooms[a].center(),
+                        demoWorld->rooms[b].center()), false});
+            std::sort(demoCandidates.begin(), demoCandidates.end(), [](const auto& a, const auto& b) {
+                if (a.weight != b.weight) return a.weight < b.weight;
+                if (a.a != b.a) return a.a < b.a;
+                return a.b < b.b;
+            });
+            int bestDifference = -1;
+            for (const auto& room : demoWorld->rooms) {
+                const int target = room.center();
+                const auto bfs = demoWorld->search(demoWorld->start, target, "BFS");
+                const auto weighted = demoWorld->search(demoWorld->start, target, "DIJKSTRA");
+                if (bfs.cost - weighted.cost > bestDifference) {
+                    bestDifference = bfs.cost - weighted.cost;
+                    demoTarget = target;
+                }
+            }
+            static constexpr const char* algorithms[]{"BFS", "DIJKSTRA", "ASTAR"};
+            for (int i = 0; i < 3; ++i)
+                demoSearches[i] = demoWorld->search(demoWorld->start, demoTarget, algorithms[i], true);
+        }
+        demoPage = demoStep = demoAlgorithm = 0;
+        demoMode = true;
+    }
+
+    void demoAdvance(int direction) {
+        const int limit = demoPage == 0 ? static_cast<int>(demoCandidates.size()) :
+            static_cast<int>(demoSearches[demoAlgorithm].order.size());
+        demoStep = std::clamp(demoStep + direction, 0, limit);
+    }
+
     void onKey(sf::Keyboard::Key key) {
         using Key = sf::Keyboard::Key;
         if (archive>=0) {
             if (key==Key::Escape) archive=-1;
             else if (key==Key::Right || key==Key::Enter) browse(1);
             else if (key==Key::Left) browse(-1);
-            return;
-        }
-        if (readingStory) {
-            if (key == Key::Enter || key == Key::Space) readingStory = false;
-            else if (key == Key::Escape) {
-                readingStory = false;
-                if (briefing) cancelBriefing();
-            }
-            return;
+            return click();
         }
         if (folioPage>=0) {
             if (key==Key::Escape) folioPage=-1;
@@ -1167,6 +1205,19 @@ private:
             return;
         }
         if (key == Key::M) { music.toggle(); return click(); }
+        if (demoMode) {
+            if (key == Key::Escape) demoMode = false;
+            else if (key == Key::Tab || key == Key::B) { demoPage = 1 - demoPage; demoStep = 0; }
+            else if (key == Key::Left || key == Key::A) demoAdvance(demoPage == 0 ? -1 : -25);
+            else if (key == Key::Right || key == Key::D) demoAdvance(demoPage == 0 ? 1 : 25);
+            else if (key == Key::Enter || key == Key::Space) demoStep = demoPage == 0 ?
+                static_cast<int>(demoCandidates.size()) : static_cast<int>(demoSearches[demoAlgorithm].order.size());
+            else if (demoPage == 1 && key >= Key::Num1 && key <= Key::Num3) {
+                demoAlgorithm = static_cast<int>(key) - static_cast<int>(Key::Num1);
+                demoStep = 0;
+            } else return;
+            return click();
+        }
         if (heroDetail) {
             if (key == Key::Escape || key == Key::Enter) { heroDetail = false; click(); }
             return;
@@ -1227,13 +1278,15 @@ private:
         if (!session) {
             if (key == sf::Keyboard::Key::Enter) showMap();
             else if (key == Key::Tab) showMap();
+            else if (key == Key::B) openDemo();
             else if (key == Key::F1) { helpMode = true; weaponHelp = false; }
             else if (key == Key::C) heroMode = true;
             else return;
             return click();
         }
+        if (key == Key::B) { pauseGame(); openDemo(); return click(); }
         if (key == Key::C) { pauseGame(); heroMode = true; return click(); }
-        if (key != Key::E) autoWalk = false;
+        autoWalk = false;
         if (const unsigned bit = shiftBit(key)) {
             if (!shiftKeys) shiftCombo = !held.empty() || session->stunLeft() > relic::GameSession::Time::zero();
             shiftKeys |= bit;
@@ -1251,7 +1304,6 @@ private:
             session->setAlgorithm(static_cast<int>(key) - static_cast<int>(sf::Keyboard::Key::Num1));
         else if (key == sf::Keyboard::Key::H) showPath = !showPath;
         else if (key == sf::Keyboard::Key::Tab) { overview = !overview; revealUntil = Clock::now(); }
-        else if (key == Key::E) { held.clear(); autoWalk = !autoWalk; nextStep = Clock::now(); }
         else if (key == Key::Space || key == Key::F) strike();
         else if (key == sf::Keyboard::Key::Period) session->waitTurn();
         else return;
@@ -1266,12 +1318,8 @@ private:
             if (BACK_BUTTON.contains(point)) archive=-1;
             else if (previousPage.contains(point)) browse(-1);
             else if (nextPage.contains(point)) browse(1);
-            return;
-        }
-        if (readingStory) {
-            if (BRIEF_GO.contains(point)) readingStory = false;
-            else if (briefing && MODAL_BACK.contains(point)) cancelBriefing();
-            return;
+            else return;
+            return click();
         }
         if (folioPage>=0) {
             if (BACK_BUTTON.contains(point)) folioPage=-1;
@@ -1280,6 +1328,18 @@ private:
             return;
         }
         if (MUSIC_BUTTON.contains(point) && music.available()) { music.toggle(); return click(); }
+        if (demoMode) {
+            if (DEMO_BACK.contains(point)) demoMode = false;
+            else if (DEMO_GRAPH.contains(point)) { demoPage = 0; demoStep = 0; }
+            else if (DEMO_PATH.contains(point)) { demoPage = 1; demoStep = 0; }
+            else if (DEMO_PREV.contains(point)) demoAdvance(demoPage == 0 ? -1 : -25);
+            else if (DEMO_NEXT.contains(point)) demoAdvance(demoPage == 0 ? 1 : 25);
+            else if (demoPage == 1 && point.x >= 983 && point.x < 1337 && point.y >= 206 && point.y < 248) {
+                demoAlgorithm = std::clamp(static_cast<int>((point.x - 983) / 118), 0, 2);
+                demoStep = 0;
+            } else return;
+            return click();
+        }
         if (heroDetail) {
             if (HERO_CLOSE.contains(point) || HERO_USE.contains(point)) { heroDetail = false; click(); }
             return;
@@ -1321,7 +1381,10 @@ private:
             for (std::size_t i=0;i<weaponIcons.size();++i)
                 if (boardSlot(i).contains(point)) { openPage(i); return click(); }
             if (bookButton.contains(point)) { armory=true; return click(); }
-            if (storyButton.contains(point)) { browse(1); return; }
+            if (storyButton.contains(point)) {
+                if (bookUnlocked()) archive = 0;
+                return click();
+            }
             if (MAP_HERO.contains(point)) { heroMode = true; return; }
             if (BACK_BUTTON.contains(point)) { mapMode = false; return; }
             for (std::size_t i = 0; i < LEVELS.size(); ++i) {
@@ -1345,10 +1408,12 @@ private:
             else if (MAP_BUTTON.contains(point)) showMap();
             else if (HELP_BUTTON.contains(point)) { helpMode = true; weaponHelp = false; }
             else if (HERO_BUTTON.contains(point)) heroMode = true;
+            else if (DEMO_BUTTON.contains(point)) openDemo();
             else return;
             return click();
         }
         if (PAUSE_BUTTON.contains(point)) { pauseGame(); return click(); }
+        if (DEMO_IN_GAME.contains(point)) { pauseGame(); openDemo(); return click(); }
         if (!session->weaponRotationEnabled() && weaponRotationButton().contains(point)) {
             session->resumeWeaponRotation();
             return click();
@@ -1358,7 +1423,7 @@ private:
                 session->selectWeapon(static_cast<int>(i));
                 return click();
             }
-        if (point.y >= 365 && point.y < 398 && point.x >= SIDEBAR_CONTENT_X && point.x < SIDEBAR_CONTENT_X + 3 * ALGORITHM_BUTTON_STEP) {
+        if (point.y >= 343 && point.y < 376 && point.x >= SIDEBAR_CONTENT_X && point.x < SIDEBAR_CONTENT_X + 3 * ALGORITHM_BUTTON_STEP) {
             const int index = static_cast<int>((point.x - SIDEBAR_CONTENT_X) / ALGORITHM_BUTTON_STEP);
             session->setAlgorithm(index); autoWalk = false; return click();
         }
@@ -1370,10 +1435,21 @@ private:
         if (x < 0 || x >= relic::WIDTH || y < 0 || y >= relic::HEIGHT) return;
         const int cell = y * relic::WIDTH + x;
         if (session->game.world.walkable(cell)) {
+            const bool confirmed = cell == session->target;
+            const bool wasWalking = autoWalk;
             session->setTarget(cell);
             autoWalk = false;
             const auto result = session->route();
-            notice = result.path.empty() ? u8"无法到达此处。" : u8"已选定目标，按 E 自动行走。";
+            if (result.path.empty()) notice = u8"无法到达此处。";
+            else if (wasWalking && confirmed) notice = u8"已停止自动行走，再点目标继续。";
+            else if (confirmed && result.path.size() > 1 && session->stunLeft() <= relic::GameSession::Time::zero()) {
+                held.clear();
+                autoWalk = true;
+                nextStep = Clock::now();
+                notice = u8"正在自动行走，再点目标或按方向键停止。";
+            } else if (result.path.size() == 1) notice = u8"已到达目标。";
+            else if (confirmed) notice = u8"眩晕中，恢复后再点目标出发。";
+            else notice = u8"已选定目标，再点同一格自动行走。";
             click();
         }
     }
@@ -1384,27 +1460,24 @@ private:
     sf::Texture folioArt;
     const sf::FloatRect bookButton{{65,23},{210,44}}, storyButton{{300,23},{210,44}};
     const sf::FloatRect previousPage{{420,785},{190,52}}, nextPage{{830,785},{190,52}};
-    const std::array<const char*,9> plates{"original-0","original-1","new-0","original-3","new-1","new-2","new-3","orchard-0","orchard-1"};
-    const std::array<const char*,9> titles{"长风鞭","幻影之泪","圆月弯刀","魔杖","梅花亮银枪","生死牌","虚空之剑","西圃秋记 · 三颗斑","西圃秋记 · 留一个梨"};
-    const std::array<const char*,9> captions{
+    const std::array<const char*,7> plates{"original-0","original-1","new-0","original-3","new-1","new-2","new-3"};
+    const std::array<const char*,7> titles{"长风鞭","幻影之泪","圆月弯刀","魔杖","梅花亮银枪","生死牌","虚空之剑"};
+    const std::array<const char*,7> captions{
         "长鞭盘落，梢头还绕着半个圈。","金线拢住一滴蓝光，水滴里藏着另一重影子。",
         "月纹沿着深蓝刀背，隐入弯曲的银光里。","杖顶的蓝晶像夜空里一颗碎星。",
         "梅纹刻在银色枪头上，红穗从枪缨处垂下。","两面牌一明一暗。把它们并在一起，两个人像才会相望。",
-        "维蕾的剑。旧日的侧门边，绞盘上还留着剑尖的缺口。",
-        "妮娜把梨转了半圈：“你看，这面像你。鼻子旁边也有三颗。”",
-        "父亲摸了摸鼻子。妮娜把梨收进包里：“这个留给 Flora。花期我替她记好了。”"};
+        "剑身映出冷冽的微光，尖端留着旧日的缺口。"};
     void openPage(int page) {
         if (!folioArt.loadFromFile(assetPath((std::string("folio/")+plates[page]+".jpg").c_str()))) return;
         folioArt.setSmooth(true);
         folioPage=page;
     }
     void turnPage(int step) {
-        const int first=folioPage<7 ? 0 : 7, count=folioPage<7 ? 7 : 2;
-        openPage(first+(folioPage-first+step+count)%count);
+        const int count=static_cast<int>(plates.size());
+        openPage((folioPage+step+count)%count);
     }
     void drawFolio() {
         window.clear({29,31,33});
-        const bool story=folioPage>=7;
         centeredLabel(window,titleFont(),titles[folioPage],{720,60},42,{247,220,169});
         sf::Sprite art(folioArt);
         const auto size=folioArt.getSize();
@@ -1413,14 +1486,15 @@ private:
         art.setPosition({(1440-size.x*scale)/2,110+(545-size.y*scale)/2});
         window.draw(art);
         centeredLabel(window,displayFont(),captions[folioPage],{720,710},24,{242,233,211});
-        centeredLabel(window,displayFont(),std::to_string(story?folioPage-6:folioPage+1)+(story?" / 2":" / 7"),{720,810},21,{211,196,164});
+        centeredLabel(window,displayFont(),std::to_string(folioPage+1)+" / 7",{720,810},21,{211,196,164});
         drawAntiqueButton(previousPage,"上一页");
         drawAntiqueButton(nextPage,"下一页");
         drawAntiqueButton(BACK_BUTTON,"返回 [Esc]");
     }
     void draw() {
-        if (readingStory || archive>=0) { drawStory(); window.display(); return; }
+        if (archive>=0) { drawStory(); window.display(); return; }
         if (folioPage>=0) { drawFolio(); window.display(); return; }
+        if (demoMode) { drawDemo(); window.display(); return; }
         if (mapMode) {
             drawMap();
         } else if (!session || seedMode) {
@@ -1486,6 +1560,156 @@ private:
         centeredLabel(window, displayFont(), title, bounds.getCenter(), 19, {236, 219, 188},false,1.f,bounds.size.x-16);
     }
 
+    void drawDemo() {
+        const sf::Color gold(244, 211, 151), light(225, 226, 219), muted(161, 181, 188);
+        window.clear({15, 22, 29});
+        sf::Sprite landscape(valley, sf::IntRect{{0, 85}, {660, 420}});
+        landscape.setScale({1440.f / 660.f, 900.f / 420.f});
+        window.draw(landscape);
+        box(window, {48, 57}, {1344, 808}, {20, 29, 38, 246}, {155, 123, 78});
+        centeredLabel(window, titleFont(), u8"遗迹研习", {270, 112}, 52, gold);
+        text(window, displayFont(), u8"固定地图种子 2026 · 可复现的真实算法过程", 84, 151, 19, muted);
+        drawAntiqueButton(DEMO_GRAPH, u8"房间连通图");
+        drawAntiqueButton(DEMO_PATH, u8"寻路对照");
+        box(window, {75, 194}, {880, 565}, {23, 35, 43}, {100, 91, 74});
+        box(window, {975, 194}, {379, 565}, {29, 37, 48}, {100, 91, 74});
+        const auto segment = [&](sf::Vector2f a, sf::Vector2f b, sf::Color color) {
+            sf::VertexArray line(sf::PrimitiveType::Lines, 2);
+            line[0].position = a; line[0].color = color;
+            line[1].position = b; line[1].color = color;
+            window.draw(line);
+        };
+        if (demoPage == 0) {
+            centeredLabel(window, displayFont(), u8"游戏迷宫：十二间房怎样打通", {514, 226}, 24, gold);
+            const auto roomPos = [&](int index) {
+                const auto p = relic::point(demoWorld->rooms[index].center());
+                return sf::Vector2f(97.f + p.x * 14.5f, 252.f + p.y * 13.f);
+            };
+            for (int id = 0; id < relic::CELLS; ++id) if (demoWorld->walkable(id)) {
+                const auto p = relic::point(id);
+                box(window, {90.f + p.x * 14.5f, 245.f + p.y * 13.f}, {13.5f, 12.f},
+                    demoWorld->tile[id] == relic::Sand ? sf::Color(93, 70, 54, 135) : sf::Color(57, 80, 75, 135));
+            }
+            relic::DisjointSet groups(static_cast<int>(demoWorld->rooms.size()));
+            int accepted = 0, rejected = 0;
+            for (int i = 0; i < demoStep; ++i) {
+                const auto& edge = demoCandidates[i];
+                const bool chosen = groups.unite(edge.a, edge.b);
+                chosen ? ++accepted : ++rejected;
+                if (chosen) segment(roomPos(edge.a), roomPos(edge.b), {102, 205, 164});
+            }
+            if (accepted == static_cast<int>(demoWorld->rooms.size()) - 1)
+                for (const auto& edge : demoWorld->edges)
+                    if (!edge.tree) segment(roomPos(edge.a), roomPos(edge.b), {231, 191, 101, 135});
+            if (demoStep < static_cast<int>(demoCandidates.size())) {
+                const auto& edge = demoCandidates[demoStep];
+                const auto color = groups.find(edge.a) == groups.find(edge.b) ? sf::Color(233, 127, 113) : gold;
+                segment(roomPos(edge.a), roomPos(edge.b), color);
+            }
+            for (int i = 0; i < static_cast<int>(demoWorld->rooms.size()); ++i) {
+                disc(window, roomPos(i), 15.f, {42, 77, 78});
+                disc(window, roomPos(i), 12.f, {195, 216, 182});
+                centeredLabel(window, displayFont(), std::to_string(i + 1), roomPos(i), 13, {31, 42, 48});
+            }
+            text(window, displayFont(), u8"游戏问题", 1000, 266, 22, gold);
+            text(window, displayFont(), u8"随机房间必须全部能走到，", 1000, 303, 17, light);
+            text(window, displayFont(), u8"但不需要每两个房间都挖廊道。", 1000, 329, 17, light);
+            text(window, displayFont(), u8"数据结构：并查集", 1000, 378, 21, gold);
+            text(window, displayFont(), u8"查两间房是否已连通；", 1000, 414, 17, light);
+            text(window, displayFont(), u8"未连通才选边，避免形成环。", 1000, 440, 17, light);
+            text(window, displayFont(), u8"已检查 " + std::to_string(demoStep) + u8" 条候选廊道", 1000, 489, 19, light);
+            text(window, displayFont(), u8"选中 " + std::to_string(accepted) + u8" 条  ·  跳过 " + std::to_string(rejected) + u8" 条",
+                 1000, 523, 19, {149, 218, 183});
+            if (demoStep < static_cast<int>(demoCandidates.size())) {
+                const auto& edge = demoCandidates[demoStep];
+                const bool cycle = groups.find(edge.a) == groups.find(edge.b);
+                text(window, displayFont(), u8"当前考虑 房间 " + std::to_string(edge.a + 1) + " → " +
+                     std::to_string(edge.b + 1), 1000, 571, 18, gold);
+                text(window, displayFont(), cycle ? u8"已连通：跳过，避免绕圈" : u8"未连通：打通一条廊道", 1000, 603, 18,
+                     cycle ? sf::Color(233, 127, 113) : sf::Color(149, 218, 183));
+            }
+            text(window, displayFont(), u8"绿色：连通骨架  黄色：额外的岔路", 1000, 680, 16, muted);
+            text(window, displayFont(), u8"这些廊道形成你实际探索的迷宫。", 1000, 708, 16, muted);
+        } else {
+            const auto& world = *demoWorld;
+            const auto& active = demoSearches[demoAlgorithm];
+            const auto cellPos = [](int id) {
+                const auto p = relic::point(id);
+                return sf::Vector2f(86.f + p.x * 15.f, 222.f + p.y * 15.f);
+            };
+            for (int id = 0; id < relic::CELLS; ++id) {
+                if (!world.walkable(id)) continue;
+                const auto tint = world.tile[id] == relic::Sand ? sf::Color(146, 106, 70) : sf::Color(73, 116, 102);
+                box(window, cellPos(id), {14, 14}, tint);
+            }
+            const bool finished = demoStep == static_cast<int>(active.order.size());
+            if (!finished) for (int i = 0; i < demoStep; ++i)
+                box(window, cellPos(active.order[i]) + sf::Vector2f(5, 5), {5, 5}, {151, 191, 224, 170});
+            if (demoStep > 0 && !finished) {
+                const auto current = cellPos(active.order[demoStep - 1]) + sf::Vector2f(7, 7);
+                disc(window, current, 7, {241, 242, 232});
+            }
+            if (finished) {
+                for (const int id : demoSearches[0].path)
+                    box(window, cellPos(id) + sf::Vector2f(1, 1), {7, 7}, {245, 170, 107});
+                for (const int id : demoSearches[1].path)
+                    box(window, cellPos(id) + sf::Vector2f(7, 7), {7, 7}, {127, 224, 170});
+            }
+            disc(window, cellPos(world.start) + sf::Vector2f(7, 7), 8, {250, 236, 192});
+            disc(window, cellPos(demoTarget) + sf::Vector2f(7, 7), 8, {240, 139, 158});
+            text(window, displayFont(), u8"白色=当前格  粉色=目标  橙色=BFS少走路  绿色=Dijkstra省消耗", 102, 730, 16, muted);
+            for (int i = 0; i < 3; ++i) {
+                drawAntiqueButton({{985.f + i * 118.f, 206.f}, {110.f, 42.f}},
+                    std::to_string(i + 1) + "  " + ALGORITHMS[i]);
+                if (i == demoAlgorithm)
+                    box(window, {985.f + i * 118.f, 206.f}, {110.f, 42.f}, sf::Color::Transparent, {134, 218, 188});
+            }
+            const char* structures[]{u8"循环队列：按发现顺序取格", u8"最小堆：先取累计消耗低的格", u8"最小堆：优先靠近目标的低耗格"};
+            text(window, displayFont(), u8"游戏问题：到同一朵花，怎么走？", 998, 265, 19, gold);
+            text(window, displayFont(), structures[demoAlgorithm], 998, 302, 16, light);
+            text(window, displayFont(), u8"白点是刚处理的格，蓝点是已查的格。", 998, 330, 15, muted);
+            text(window, displayFont(), u8"已处理 " + std::to_string(demoStep) + " / " +
+                 std::to_string(active.order.size()) + u8" 格", 998, 369, 18, gold);
+            box(window, {998, 399}, {327, 8}, {61, 70, 76});
+            box(window, {998, 399}, {327.f * demoStep / std::max<std::size_t>(1, active.order.size()), 8}, {122, 204, 198});
+            const std::vector<int> initial{world.start};
+            const auto& pending = demoStep > 0 ? active.frontier[demoStep - 1] : initial;
+            text(window, displayFont(), demoAlgorithm == 0 ? u8"队列中等待的格" : u8"堆中候选格（首个最优先）",
+                 998, 423, 17, gold);
+            text(window, displayFont(), u8"待处理 " + std::to_string(pending.size()) + u8" 格", 998, 452, 15, muted);
+            for (std::size_t i = 0; i < std::min<std::size_t>(pending.size(), 5); ++i) {
+                const auto p = relic::point(pending[i]);
+                const float x = 998.f + i * 66.f;
+                box(window, {x, 480}, {61, 35}, i == 0 ? sf::Color(81, 105, 95) : sf::Color(43, 57, 65));
+                centeredLabel(window, displayFont(), std::to_string(p.x) + "," + std::to_string(p.y),
+                              {x + 30.f, 497}, 13, light);
+            }
+            text(window, displayFont(), u8"路线结果", 998, 530, 16, muted);
+            centeredLabel(window, displayFont(), u8"步数", {1140, 541}, 15, muted);
+            centeredLabel(window, displayFont(), u8"消耗", {1213, 541}, 15, muted);
+            centeredLabel(window, displayFont(), u8"展开", {1296, 541}, 15, muted);
+            for (int i = 0; i < 3; ++i) {
+                const auto& result = demoSearches[i];
+                const float y = 574.f + i * 35.f;
+                box(window, {993, y - 15}, {339, 31}, i == demoAlgorithm ? sf::Color(56, 76, 74) : sf::Color(37, 49, 58));
+                text(window, displayFont(), ALGORITHMS[i], 1002, y - 13, 16, i == demoAlgorithm ? gold : light);
+                centeredLabel(window, displayFont(), std::to_string(result.path.size() - 1), {1140, y}, 16, light);
+                centeredLabel(window, displayFont(), std::to_string(result.cost), {1213, y}, 16, light);
+                centeredLabel(window, displayFont(), std::to_string(result.order.size()), {1296, y}, 16, light);
+            }
+            const auto saved = demoSearches[0].cost - demoSearches[1].cost;
+            const auto extraSteps = demoSearches[1].path.size() - demoSearches[0].path.size();
+            text(window, displayFont(), u8"绕开沙地：多走 " + std::to_string(extraSteps) +
+                 u8" 格，节省 " + std::to_string(saved) + u8" 消耗", 998, 683, 15, gold);
+            text(window, displayFont(), u8"这会改变剩余预算和通关选择。", 998, 709, 15, muted);
+        }
+        drawAntiqueButton(DEMO_BACK, session ? u8"返回暂停 [Esc]" : u8"返回首页 [Esc]");
+        drawAntiqueButton(DEMO_PREV, demoPage == 0 ? u8"上一条 [←]" : u8"退 25 步 [←]");
+        drawAntiqueButton(DEMO_NEXT, demoPage == 0 ? u8"下一条 [→]" : u8"进 25 步 [→]");
+        centeredLabel(window, displayFont(), u8"Tab / B 切换页面 · Enter 显示结果 · 1 / 2 / 3 切换算法",
+                      {710, 819}, 16, muted);
+    }
+
     void drawMap() {
         const auto& mapFont = titleFont();
         window.clear({37,40,37});
@@ -1533,7 +1757,7 @@ private:
         }
         drawButton(BACK_BUTTON, u8"返回 [Esc]");
         drawButton(bookButton,"武器看板");
-        if (std::count(cleared.begin(),cleared.end(),true)) drawButton(storyButton,"花名册 · 重读");
+        drawButton(storyButton,bookUnlocked() ? "花名册 · 完整绘本" : "绘本 · 全通解锁");
         drawButton(MAP_HERO,u8"换角色 [C]");
         const auto completed = std::count(cleared.begin(), cleared.end(), true);
         for (std::size_t i=0;i<weaponIcons.size();++i) {
@@ -1560,72 +1784,91 @@ private:
         drawAntiqueButton(BRIEF_HERO, std::string(u8"换角色 [C]  ·  ") + HEROES[hero].name);
     }
 
-    const std::array<const char*,8> beforeStory{
-        "西圃梨园的矮凳旁，压着一张折过的纸。是谁留下的\n？","苔庭的旧令上，为什么挤着几十个不同的年份？",
-        "雨水漫进石阶，有人曾抱着孩子沿这条路去敲医师的\n门。","石窟里立着一块灾碑。把拓片和花名册放在一起看看\n。",
-        "岔口开着两朵红花。弥娅举起扇子，却指向另一边。","一张模糊的底片上，四个人挤在同一辆板车里。",
-        "侧门的绞盘停在半空，齿间闪着一点碎银。","霜冠之门后，秋梨一遍遍落下。树旁的矮凳为谁留着\n？"};
-    struct Leaf { const char* title; const char* body; };
-    const std::array<Leaf,15> leaves{{
-        {"西圃秋记", "“东边那棵十二号开的，井边那棵十四号，最小的十\n九号。你每次来都要数，今年我替你看过了。”纸在\nFlora 的册子里夹了半个年头。\n\n秋天她又来吃梨。妮娜把一只梨转向父亲：“你看，\n这面像你。鼻子旁边也有三颗。”这回 Flora\n坐着吃完了。"},
-        {"照旧", "“已去看过，西圃无人。今夜可引霜。”那年秋天，\n账房拨钱修了空棚，给看园人住。\n\n第四十七年，梨花又赶上晚霜。神殿取出旧令，在今\n年的日期旁批了两个字。“照旧。”"},
-        {"天亮以前", "“西圃。夜诊。母亲抱来时，孩子裹着两件大人的外\n套。”医师在名字旁边写下了时辰。\n\n父亲把凳子搬到 Flora\n身旁：“我们半夜就去敲门了。她没熬到天亮。”"},
-        {"在籍者全", "“是夕开门，在籍者全。”书记官照着撤离后那一日\n的花名册，从头点到末页。\n\nFlora 曾亲笔补过“妮娜”。第二天，夹页上\n三个日期还在，那两个字又淡了。"},
-        {"红扇指路", "雪里分不清水面和石路。弥娅把两朵绢花系在最薄的\n冰旁，自己站到风口。\n\n“花好看吧？回来再摘。现在往照相馆走。”"},
-        {"留影", "奥伦撕下遮光布，把四名伤员裹严，挨个扶上板车。\n有人求他留张相，等上了山好找家人。\n\n“好了，看这里。”快门响时，最小的那个偏偏抬起\n手。"},
-        {"门楔", "剑尖楔进齿轮时，侧门停在半空。四个伤员都低下头\n，板车从门底擦了过去。\n\n维蕾在桥头数到第四个人，才冲岸上的花灯举起手。\n她脚下的石板还在抖。花根一直托到车轮上了岸。"},
-        {"霜冠之门", "心兽伏下，冰霜消退。它身后竟是一座秋日梨园。\n\n空凳边，一只梨落下来，滚了半圈，又回到了枝头。"},
-        {"灾夜至今", "八朵花从桥下亮起。最后一个车轮上岸，远处的西门\n沉了下去。\n\n三年过去，旧城留在山下。西山上，升起了人家的炊\n烟。"},
-        {"树下", "八花复苏，Flora 在旧梨园里恢复了人形。幻\n景散去，她仍坐在矮凳边。\n\n你递过折纸。她用拇指抚平了“十九号”，把纸收好\n，站了起来。"},
-        {"篱笆外", "三年后的秋天。父亲抬头，看见篱笆外那朵五瓣蓝花\n。\n\n“那年我总问收了多少梨。你家里冷不冷，我一次也\n没问过。”父亲放下手上的活。"},
-        {"吃梨", "父亲把矮凳从桌下勾出来：“坐吧。今年这棵结得有\n点酸。”\n\nFlora 坐下，把梨转了半圈。三颗斑还在梨皮\n上。父亲摸了摸鼻子。"},
-        {"花都往事", "Flora 第一次给妮娜送花，是照着册上“西圃\n梨园”四个字找去的。后来不用翻册，她也记得那道\n篱笆。梨花开时，孩子替她记日子。秋天梨熟，两个\n人就坐下来，听父亲说今年哪一棵甜。"},
-        {"花都往事", "那一年，神殿又把晚霜引去了西圃。妮娜没能活到天\n亮。Flora 顺着霜痕找到当年的旧令，也看见\n了城下的裂缝。灾夜，弥娅站在岔口挥扇，奥伦和维\n蕾送伤员过桥。Flora 用尽神力，让脚下的路\n多撑了一程。半座城塌进地下，人们带着还能用的东\n西去了西山。看园人带走了几根梨枝。"},
-        {"花都往事", "第三个秋天，山上的梨熟了。八朵花重新开放，Fl\nora 收回妮娜留下的折纸。那孩子费劲记下三个\n日子，是想让她坐下来，好好吃一个梨。她从旧梨园\n起身，去了西山。"}
+    struct Leaf { const char* title; const char* body; unsigned frame; };
+    const std::array<Leaf,12> leaves{{
+        {"没有冬天的花都",
+         "从前的花都四季如春，从未下过雪。\n花神 Flora 捧着一本《花名册》，年年照册送花。\n\n城西梨园的小妮娜总在树下替她留着矮凳。\n她把一只带三颗斑的梨转给父亲看，也悄悄记下\n三棵梨树开花的日子，折成小纸，夹进花神的册子里。",
+         0},
+        {"百年的永春契",
+         "人们只道花都天生温暖，鲜花永不凋谢。\n没人知道，每年入冬前，城里都会在这张契纸上盖印，\n请花神把整座城的霜雪收进地底。\n\n年复一年，红印盖满了整张羊皮纸。\n冬天从不会凭空消失——它只是越攒越重，\n静静压在花都的脚下。",
+         1},
+        {"天亮以前",
+         "第一百个冬天，地底的寒霜终究按不住了。\n最先渗出严寒的，是紧挨着旧城墙的西圃梨园。\n\n那一夜，父母裹紧两件大人的外套抱妮娜求医，\n她却没能熬到天亮。\n天明时，院里只剩下一张空矮凳，和一双小鞋。",
+         2},
+        {"留不住的名字",
+         "Flora 亲手在《花名册》上补回“妮娜”，\n可神册只记活人，墨迹一夜便淡去了。\n\n她顺着霜痕望向裂开的城基，终于明白：\n强留的永恒春天保不住任何人。\n再不放手，整座城都会埋进百年寒冬里。",
+         3},
+        {"雪中红花",
+         "那一夜，Flora 决定放开封印，开门送走全城。\n百年风雪一夜倾泻，满城真花瞬间枯萎。\n\n绢花匠弥娅把永不凋谢的两朵红绢花系在薄冰旁，\n自己站进风口，扬扇指向亮灯的避难处：\n“花好看吧？回来再摘，现在往照相馆走！”",
+         4},
+        {"带走花都",
+         "照相馆外风雪如刀，整座城都在摇晃。\n留影师奥伦撕下暗房遮光布，裹紧四名伤员扶上板车。\n\n城带不走，他便在坍塌前架起相机按下快门：\n“别怕，看这里——花都的样子、你们的脸，\n我都装进底片带走了。”",
+         5},
+        {"最后一道门",
+         "百年严霜冻死了出城侧门，铁闸正轰然下坠。\n绛衣骑士维蕾折断剑尖，死死楔进绞盘的齿轮。\n\n板车擦着门底驶向长桥。她和守门同伴抵住风雪，\n直到在桥头数清最后一个人脱险，\n才冲对岸的灯火举起了手。",
+         6},
+        {"沉陷之夜",
+         "桥身开始崩塌。Flora 散尽最后的神力，\n化作八朵花，以花根托住最后一只车轮上岸。\n\n石碑记下八字：“是夕开门，在籍者全。”\n人全都活了下来，失去支撑的花都却沉入地底，\n成了今天的遗迹；守城者化作残影，留在风雪中。",
+         8},
+        {"缄冬",
+         "全城人都去了西山，唯有耗尽神力的 Flora\n被自己咽下的百年寒冬反噬，困在旧梨园里。\n\n寒霜与思念凝成了心兽·缄冬——\n冬毛覆雪，身上却仍粘着几片舍不得落下的秋叶。\n它守着那张空矮凳，一遍遍重演往日秋午，不敢醒来。",
+         7},
+        {"折纸还在",
+         "三年后的秋天，你踏过遗迹，找回当年托桥的八朵花，\n终于融化了心兽身上的冰霜。\n\nFlora 恢复人形，接过你递来的那张旧折纸。\n她轻轻抚平皱褶上妮娜写下的花期——\n神册抹去的名字，这张纸一直替她记着。",
+         9},
+        {"山外的四季",
+         "Flora 终于鼓起勇气走出废墟，爬上西山。\n她曾害怕，没有永恒的春天，人们会过得很苦。\n\n可推开视野，山村落过雪，也正开着花。\n妮娜的父亲站在晴空下，正把旧城带出的梨枝，\n仔仔细细嫁接在开花的树上。",
+         10},
+        {"挨过冬天的梨",
+         "父亲抬头，看见她衣领上熟悉的蓝色勿忘我，\n笑着勾出桌下的矮凳，推过一只带三颗斑的梨：\n“坐吧。挨过冬天的梨，比以前更甜了。”\n\nFlora 坐下咬了一口。原来花都从未死去——\n它只是告别了怕雪的温室，长成了飞向远方的种子。",
+         11}
     }};
     std::array<SpriteAsset,4> bossArt{SpriteAsset("bosses/miya.png"), SpriteAsset("bosses/oren.png"),
         SpriteAsset("bosses/virelle.png"), SpriteAsset("bosses/winter.png")};
     const std::array<const char*,4> bossNames{"绢花匠 · 弥娅","留影师 · 奥伦","绛衣骑士 · 维蕾","心兽 · 缄冬"};
     SpriteAsset storyArt{"folio/chronicle.jpg",12,4};
-    SpriteAsset autumnMemory{"folio/orchard-0.jpg"};
     int archive = -1;
     bool endingPending = false;
-    bool availableLeaf(int page) const {
-        return page < 8 ? cleared[page] : std::all_of(cleared.begin(),cleared.end(),[](bool v){return v;});
+    bool bookUnlocked() const {
+        return std::all_of(cleared.begin(),cleared.end(),[](bool v){return v;});
     }
     void browse(int step) {
-        for (int n=archive+step;n>=0 && n<static_cast<int>(leaves.size());n+=step)
-            if (availableLeaf(n)) { archive=n; return; }
-        if (step>0) archive=-1;
+        if (!bookUnlocked()) { archive = -1; return; }
+        if (archive < 0) return;
+        const int next = archive + step;
+        if (next >= static_cast<int>(leaves.size())) archive = -1;
+        else archive = std::max(0, next);
     }
     void drawStory() {
-        const int i=archive>=0 ? archive : static_cast<int>(*activeLevel);
-        const bool opening=archive<0 && briefing;
+        const int i=archive;
         window.clear({33,40,39});
+        centeredLabel(window,titleFont(),"花名册 · 花都往事",{720,56},38,{241,218,179});
         box(window,{85,100},{1270,565},{240,228,198},{158,127,88});
-        if (i==0 && !opening) autumnMemory.draw(window,{105,114},540);
-        else storyArt.draw(window,{105,114},540,false,std::min(i,11));
-        const std::string heading=i<8 ? std::string(LEVELS[i].name)+(opening?" · 入境":" · 回忆") : "终章 · 今年的梨";
+        storyArt.draw(window,{105,114},540,false,leaves[i].frame);
+        const std::string heading=i<4 ? "上篇 · 被藏起的冬天" : i<8 ? "中篇 · 风雪出城夜" : "下篇 · 挨过冬天的梨";
         text(window,displayFont(),heading,693,155,23,{110,83,58});
         text(window,titleFont(),leaves[i].title,690,200,52,{69,47,38});
-        text(window,displayFont(),opening?beforeStory[i]:leaves[i].body,692,316,22,{55,47,42});
-        if (archive>=0) {
-            drawAntiqueButton(BACK_BUTTON,"返回花径 [Esc]");
-            drawAntiqueButton(previousPage,"上一页");
-            drawAntiqueButton(nextPage,"继续 [Enter]");
-        } else {
-            if (opening) drawButton(MODAL_BACK,"返回选关 [Esc]");
-            drawButton(BRIEF_GO,opening?"关卡准备 [Enter]":"查看结算 [Enter]",true);
-        }
+        text(window,displayFont(),leaves[i].body,692,316,22,{55,47,42});
+        centeredLabel(window,displayFont(),std::to_string(i+1)+" / "+std::to_string(leaves.size()),{720,720},22,{227,206,174});
+        drawAntiqueButton(BACK_BUTTON,"返回花径 [Esc]");
+        drawAntiqueButton(previousPage,i==0 ? "故事起点" : "上一页 [←]");
+        drawAntiqueButton(nextPage,i+1==static_cast<int>(leaves.size()) ? "合上绘本 [Enter]" : "下一页 [Enter]");
     }
 
     void drawBriefing() {
         modal(activeLevel ? std::to_string(*activeLevel + 1) + "  " + LEVELS[*activeLevel].name : u8"自定义探险");
         if (activeLevel && *activeLevel >= 4) {
             const auto slot = *activeLevel - 4;
-            box(window,{60,265},{280,330},{24,31,39,242},{142,121,86});
+            box(window,{60,265},{280,420},{24,31,39,242},{142,121,86});
             bossArt[slot].draw(window,{76,280},248);
             centeredLabel(window,font,bossNames[slot],{200,554},24,{248,222,174});
+            constexpr std::array<const char*,4> identities{{
+                u8"旧花都的绢花匠。\n红扇与绢花曾为人指路。\n她的残影仍守着岔口。",
+                u8"旧花都的留影师。\n他曾为离城的人留下照片。\n底片上的身影已模糊。",
+                u8"曾守卫城门的绛衣骑士。\n断剑与绞盘留下旧伤。\n她始终没有离开侧门。",
+                u8"守在霜冠之门后的心兽。\n冬毛之间夹着几片秋叶。\n它守护着尚未散去的幻景。"
+            }};
+            text(window,displayFont(),identities[slot],82,595,16,{216,211,198});
         }
         if (activeLevel) {
             const auto i=*activeLevel;
@@ -1693,7 +1936,7 @@ private:
             {u8"移动", u8"方向键或 WASD 移动，成功移动一次计 1 步。", u8"地面耗 1，沙地耗 5，木桥耗 3。池水不可走。"},
             {u8"跳跃", u8"按住 Shift 加方向，跳过一格碎石，耗 3、计 1 步。", u8"落点须能站立，且没有守卫。"},
             {u8"战斗", u8"空格或 F 攻击相邻守卫，伤害 10。看到红圈就闪开。", u8"守卫需打 2–5 次。药剂恢复 45 点生命。"},
-            {u8"寻路", u8"点地图设目标，按 1–3 切换算法，E 启停自动走。", u8"自动走会绕过碎石和池水，靠近守卫时停止。"},
+            {u8"寻路", u8"点地图设目标，再点同一格自动走；1–3 切换算法。", u8"再点目标停止；自动走绕过碎石池水，近敌停止。"},
             {u8"失败", u8"生命或时间归零，或尝试超出步数或消耗上限。", u8"步数和消耗正好等于上限时仍可通关。"}
         }};
         for (std::size_t i = 0; i < rules.size(); ++i) {
@@ -1724,7 +1967,7 @@ private:
         cutPanel(window, {{149, 608}, {1142, 108}}, 10, {34, 32, 44}, {126, 106, 78});
         text(window, type, u8"八花齐聚", 169, 630, 25, gold);
         text(window, type, u8"每个预设关卡首次通关，会在花径复苏一朵遗迹之花。八关共八朵。", 321, 628, 20, light);
-        text(window, type, u8"后续剧情中，八花齐聚便可拼合花神碎片，召唤花神，重返昔日花都，揭晓不为人知的历史。", 321, 665, 19, light);
+        text(window, type, u8"八关全通后解锁完整绘本《花名册》，揭晓花神与花都往事；可在四季花径反复阅读。", 321, 665, 19, light);
         drawAntiqueButton(HELP_BACK, u8"返回 [Esc]");
         drawAntiqueButton(HELP_PAGE, u8"机关与武器 [Tab]");
     }
@@ -1868,7 +2111,7 @@ private:
                           {720, 575}, 25, gold);
         if (!progressSaved)
             centeredLabel(window, font, u8"通关进度未能保存", {720, 682}, 18, gold);
-        drawButton(CONTINUE_BUTTON, endingPending ? u8"阅读终章 [Enter]" : u8"返回选关 [Enter]", true);
+        drawButton(CONTINUE_BUTTON, endingPending ? u8"阅读完整绘本 [Enter]" : u8"返回选关 [Enter]", true);
     }
 
     void drawMenu() {
@@ -1905,15 +2148,16 @@ private:
             drawAntiqueButton(MAP_BUTTON, u8"选择关卡 [Tab]");
             drawAntiqueButton(HELP_BUTTON, u8"玩法帮助 [F1]");
             drawAntiqueButton(HERO_BUTTON, u8"角色 [C]");
+            drawAntiqueButton(DEMO_BUTTON, u8"遗迹研习 · 数据结构演示 [B]");
             centeredLabel(window, menuFont, u8"方向键 / WASD 移动     ·     空格 攻击", {720, 760}, 18, light);
         }
     }
 
     static sf::FloatRect weaponRow(std::size_t index) {
-        return {{SIDEBAR_CONTENT_X, 455.f + 32.f * index}, {231.f, 29.f}};
+        return {{SIDEBAR_CONTENT_X, 532.f + 31.f * index}, {231.f, 28.f}};
     }
     static sf::FloatRect weaponRotationButton() {
-        return {{SIDEBAR_CONTENT_X + 142.f, 419.f}, {89.f, 29.f}};
+        return {{SIDEBAR_CONTENT_X + 142.f, 496.f}, {89.f, 29.f}};
     }
 
     void drawWeather() {
@@ -2233,33 +2477,55 @@ private:
         }
         box(window, {SIDEBAR_X, 104}, {WINDOW_W - SIDEBAR_X - 24.f, 714}, sf::Color(24, 31, 39), sf::Color(58, 72, 84));
         text(window, font, u8"探险记录", SIDEBAR_CONTENT_X, 126, 20, sf::Color(159, 199, 190));
-        text(window, font, u8"生命   " + std::to_string(game.health) + " / 100", SIDEBAR_CONTENT_X, 174, 18);
-        box(window, {SIDEBAR_CONTENT_X, 208}, {224, 12}, sf::Color(60, 70, 78));
-        box(window, {SIDEBAR_CONTENT_X, 208}, {224.f * std::max(0, game.health) / 100.f, 12}, sf::Color(79, 190, 133));
-        text(window, font, u8"花朵   " + std::to_string(game.collected) + " / 4", SIDEBAR_CONTENT_X, 244, 18);
+        text(window, font, u8"生命   " + std::to_string(game.health) + " / 100", SIDEBAR_CONTENT_X, 163, 18);
+        box(window, {SIDEBAR_CONTENT_X, 197}, {224, 10}, sf::Color(60, 70, 78));
+        box(window, {SIDEBAR_CONTENT_X, 197}, {224.f * std::max(0, game.health) / 100.f, 10}, sf::Color(79, 190, 133));
+        text(window, font, u8"花朵   " + std::to_string(game.collected) + " / 4", SIDEBAR_CONTENT_X, 215, 18);
         for (std::size_t i = 0; i < session->flowerCells.size(); ++i) {
             const bool collected = session->flowerCells[i] == -1;
             const auto tint = collected ? sf::Color::White : sf::Color(255, 255, 255, 116);
             (collected ? flowers : dormantFlowers).draw(window,
-                {SIDEBAR_CONTENT_X + 118.f + i * 27.f, 244}, 22.f, false, flowerType, tint);
+                {SIDEBAR_CONTENT_X + 118.f + i * 27.f, 215}, 22.f, false, flowerType, tint);
         }
-        text(window, font, u8"步数   " + std::to_string(game.steps) + " / " + std::to_string(session->limits.steps), SIDEBAR_CONTENT_X, 282, 18);
-        text(window, font, u8"地形消耗   " + std::to_string(game.spent) + " / " + std::to_string(session->limits.cost), SIDEBAR_CONTENT_X, 320, 18);
-        text(window, font, u8"寻路算法", SIDEBAR_CONTENT_X, 343, 16, sf::Color(159, 199, 190));
+        text(window, font, u8"步数   " + std::to_string(game.steps) + " / " + std::to_string(session->limits.steps), SIDEBAR_CONTENT_X, 253, 18);
+        text(window, font, u8"地形消耗   " + std::to_string(game.spent) + " / " + std::to_string(session->limits.cost), SIDEBAR_CONTENT_X, 286, 18);
+        text(window, font, u8"路线决策", SIDEBAR_CONTENT_X, 314, 16, sf::Color(159, 199, 190));
+        box(window, DEMO_IN_GAME.position, DEMO_IN_GAME.size, {48, 69, 69}, {102, 160, 142});
+        centeredLabel(window, font, u8"看原理", DEMO_IN_GAME.getCenter(), 14, {235, 196, 128});
         for (int i = 0; i < 3; ++i) {
             const auto color = i == session->algorithm ? sf::Color(38, 117, 113) : sf::Color(42, 52, 61);
-            box(window, {SIDEBAR_CONTENT_X + i * ALGORITHM_BUTTON_STEP, 365}, {73, 33}, color);
-            text(window, font, std::to_string(i + 1) + "  " + ALGORITHMS[i], SIDEBAR_CONTENT_X + 6.f + i * ALGORITHM_BUTTON_STEP, 371, 14);
+            box(window, {SIDEBAR_CONTENT_X + i * ALGORITHM_BUTTON_STEP, 343}, {73, 33}, color);
+            centeredLabel(window, font, std::to_string(i + 1) + " " + ALGORITHMS[i],
+                          {SIDEBAR_CONTENT_X + i * ALGORITHM_BUTTON_STEP + 36.f, 359}, 13,
+                          sf::Color(231, 235, 228), false, 1.f, 68.f);
         }
         const auto& type = displayFont();
-        const sf::Color muted(174, 188, 198), gold(235, 196, 128);
+        const sf::Color muted(174, 188, 198), gold(235, 196, 128), light(231, 237, 235);
+        box(window, {SIDEBAR_CONTENT_X, 386}, {231, 100}, {31, 44, 52}, {80, 105, 104});
+        if (session->target < 0) {
+            text(window, type, u8"地图格子构成邻接图", SIDEBAR_CONTENT_X + 8, 390, 15, gold);
+            text(window, type, u8"四邻格为边 · 沙地代价 5", SIDEBAR_CONTENT_X + 8, 416, 14, muted);
+            text(window, type, u8"点花朵或地面，比较三条路线", SIDEBAR_CONTENT_X + 8, 444, 14, muted);
+        } else {
+            const auto& route = session->route();
+            const auto& shortest = session->route(0);
+            const auto& cheapest = session->route(1);
+            const char* structure[] = {u8"循环队列：先到先查", u8"最小堆：先查低消耗", u8"最小堆：代价 + 目标距离"};
+            text(window, type, structure[session->algorithm], SIDEBAR_CONTENT_X + 8, 390, 14, gold);
+            text(window, type, u8"当前路线  " + std::to_string(route.path.empty() ? 0 : route.path.size() - 1) +
+                 u8" 步 / " + std::to_string(route.cost) + u8" 消耗", SIDEBAR_CONTENT_X + 8, 415, 14, light);
+            text(window, type, u8"少走路 BFS  " + std::to_string(shortest.path.empty() ? 0 : shortest.path.size() - 1) +
+                 u8" 步", SIDEBAR_CONTENT_X + 8, 439, 14, muted);
+            text(window, type, u8"省预算 Dijkstra  " + std::to_string(cheapest.cost) + u8" 消耗",
+                 SIDEBAR_CONTENT_X + 8, 463, 14, muted);
+        }
         if (const auto* boss = session->boss(); boss && boss->active())
             text(window, type, u8"首领 " + std::to_string(boss->health) + " / " +
                  std::to_string(relic::GameSession::bossHealth(game.expeditionLevel)),
                  SIDEBAR_CONTENT_X + 108, 131, 15, {245, 167, 191});
         const int nextWeapon = session->weapon();
         const bool automatic = session->weaponRotationEnabled();
-        text(window, type, automatic ? u8"武器 · 自动轮换" : u8"武器 · 手动锁定", SIDEBAR_CONTENT_X, 422, 19, gold);
+        text(window, type, automatic ? u8"武器 · 自动轮换" : u8"武器 · 手动锁定", SIDEBAR_CONTENT_X, 497, 19, gold);
         if (!automatic) {
             const auto bounds = weaponRotationButton();
             const bool hover = bounds.contains(window.mapPixelToCoords(sf::Mouse::getPosition(window)));
@@ -2267,7 +2533,7 @@ private:
             centeredLabel(window, type, u8"恢复轮换", bounds.getCenter(), 15, gold);
         }
         if (nextWeapon < 0)
-            text(window, type, u8"通关后解锁武器", SIDEBAR_CONTENT_X, 460, 17, muted);
+            text(window, type, u8"通关后解锁武器", SIDEBAR_CONTENT_X, 538, 17, muted);
         for (std::size_t i = 0; i < relic::weapons.size(); ++i) {
             if (!session->hasWeapon(i)) continue;
             const auto bounds = weaponRow(i);
@@ -2280,20 +2546,30 @@ private:
             centeredLabel(window, type, left ? std::to_string(left) + " s" : u8"就绪",
                           {bounds.position.x + 196, bounds.position.y + 14}, 16, left ? muted : gold);
         }
-        text(window, type, u8"空格 普攻   单按 Shift 大招", SIDEBAR_CONTENT_X, 694, 15, muted);
-        text(window, type, u8"Shift + 方向 跳跃   E 自动走", SIDEBAR_CONTENT_X, 718, 15, muted);
-        text(window, type, u8"Tab 视角   H 路线   点地面设目标", SIDEBAR_CONTENT_X, 742, 15, muted);
+        text(window, type, u8"空格攻击 · Shift 大招 / 跳跃", SIDEBAR_CONTENT_X, 757, 14, muted);
+        text(window, type, u8"再点目标自动走 · H 路线 · Tab 视角", SIDEBAR_CONTENT_X, 783, 13, muted);
         if (game.status == "playing") text(window, type, notice, 28, 855, 18, gold);
         const auto stun = std::chrono::ceil<std::chrono::seconds>(session->stunLeft()).count();
         if (stun > 0)
-            text(window, type, u8"眩晕   " + std::to_string(stun) + " s", SIDEBAR_CONTENT_X, 772, 18, gold);
+            text(window, type, u8"眩晕 " + std::to_string(stun) + " s", 620, 855, 18, gold);
         if (std::any_of(game.enemies.begin(), game.enemies.end(), [](const relic::Enemy& enemy) { return enemy.health > 0 && enemy.warningCell >= 0; }))
-            text(window, type, u8"守卫即将攻击", SIDEBAR_CONTENT_X + 108, 773, 16, sf::Color(255, 150, 123));
+            text(window, type, u8"守卫即将攻击", 760, 855, 18, sf::Color(255, 150, 123));
     }
 };
 }
 
 int main(int argc, char** argv) {
     try { executableDir = executableDirectory(argc ? argv[0] : "byow_native"); App app; app.run(); }
-    catch (const std::exception& error) { return 1; }
+    catch (const std::exception& error) {
+#ifdef _WIN32
+        MessageBoxA(nullptr, error.what(), "Flower Sanctuary - startup error", MB_OK | MB_ICONERROR);
+#endif
+        return 1;
+    }
 }
+
+#ifdef _WIN32
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+    return main(0, nullptr);
+}
+#endif

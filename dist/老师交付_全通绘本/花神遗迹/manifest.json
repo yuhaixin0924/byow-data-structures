@@ -1,0 +1,445 @@
+{
+  "limit_bytes": 100000000,
+  "files": {
+    "程序/byow_native.exe": {
+      "bytes": 2300303,
+      "sha256": "cfa2a3692259f206c4cb15826f7ac6474b66e3b51e2a4769b72f5e6cb10eeef3"
+    },
+    "程序/sfml-graphics-3.dll": {
+      "bytes": 2991714,
+      "sha256": "46c8e3e0430d6f09d56b9b92837126ddf2550c162179a0a2d30b440c3079b841"
+    },
+    "程序/sfml-window-3.dll": {
+      "bytes": 1758344,
+      "sha256": "290c68d4ad5d8f411717e39eaf0653bc6a5c27f0507a9f4f2856b18e086bb591"
+    },
+    "程序/sfml-system-3.dll": {
+      "bytes": 407227,
+      "sha256": "e2f2ac7d679debac0cbbe930435d24a8643c5b1d7043d0971cb2611e52a2c07e"
+    },
+    "程序/libgcc_s_seh-1.dll": {
+      "bytes": 142848,
+      "sha256": "fb4ee87aa290c57ee213f444eda7c95aa47a5e629548746ce6b6273e02f4af9d"
+    },
+    "程序/libstdc++-6.dll": {
+      "bytes": 2319360,
+      "sha256": "da2b3397359614193b3b2e9aa0f2da9b5a056097e49c9b0f884fc5bc8a1a865d"
+    },
+    "程序/libwinpthread-1.dll": {
+      "bytes": 55808,
+      "sha256": "5e74a724ec8b749247c4d9d8dbc1d9eed31650d7fe3e0b428242c520f467ad49"
+    },
+    "程序/assets/blade-hit.wav": {
+      "bytes": 15038,
+      "sha256": "54cf63682ece5385cff50e93131253936214d6b819b5316a4b665cf3522f69e7"
+    },
+    "程序/assets/blade-miss.wav": {
+      "bytes": 9304,
+      "sha256": "c9e39842eac6da9b025a0913e1450dec590d023b52dcd9dfad294a7d4676aa62"
+    },
+    "程序/assets/bosses/miya.png": {
+      "bytes": 229400,
+      "sha256": "94adef0121ba9a8beb341e194ec55290c466e7893479cb196ec4d97dc49dd21c"
+    },
+    "程序/assets/bosses/oren.png": {
+      "bytes": 203282,
+      "sha256": "1cd32e8beee007ca99ec9bac5036809de50b0cc08814d704bcd1fb5f512d660a"
+    },
+    "程序/assets/bosses/virelle.png": {
+      "bytes": 232625,
+      "sha256": "fcc82d91d4171cf2a051bb40b6525c209f2db05db6600a2b76a0260400550bba"
+    },
+    "程序/assets/bosses/winter.png": {
+      "bytes": 255059,
+      "sha256": "5b4ef350b32b2b89a41db58c8ac2db9512ba8b7ce2c8421e068158596caf02e4"
+    },
+    "程序/assets/expedition-theme.wav": {
+      "bytes": 747980,
+      "sha256": "0a2f3ea8a8847042d6c8c021e637bbd2b4886ab14ac76ed20c7266e1af4aa9ce"
+    },
+    "程序/assets/folio/chronicle.jpg": {
+      "bytes": 1009330,
+      "sha256": "351f05a9fa4b9ea178eee1bda0e45b39aaac9323eaf40c016d2cf4d08e19f34c"
+    },
+    "程序/assets/folio/new-0.jpg": {
+      "bytes": 71597,
+      "sha256": "c2706455bee26f36d1cba0bb908dedba23a80b643ac207d4f3b8baebf8e111a4"
+    },
+    "程序/assets/folio/new-1.jpg": {
+      "bytes": 61109,
+      "sha256": "6dada5db40a718197084d4634d7274e9b74f80e965ae9a8181145ff3a3168cf6"
+    },
+    "程序/assets/folio/new-2.jpg": {
+      "bytes": 149664,
+      "sha256": "a86d42a9d614973bdad8554aab50ba4be982073506b028a12bc5e8ebbc73f99d"
+    },
+    "程序/assets/folio/new-3.jpg": {
+      "bytes": 56651,
+      "sha256": "7401da06f95aff19d45c087505a70902efc9bcfc72e1fc81d77d226f6f2d613b"
+    },
+    "程序/assets/folio/orchard-0.jpg": {
+      "bytes": 540777,
+      "sha256": "dc5f602840edbfbc5d2012301e8b4da577d1d31621cd460e08ba35452ad5258a"
+    },
+    "程序/assets/folio/orchard-1.jpg": {
+      "bytes": 531715,
+      "sha256": "c794de59afc819ba7353ed6a979aa4f476bedf56992d55446757b0609990f80b"
+    },
+    "程序/assets/folio/original-0.jpg": {
+      "bytes": 60067,
+      "sha256": "b39a446ccefd69b74160d1d154ab2990203196c45524ca34c14137fb52fafa71"
+    },
+    "程序/assets/folio/original-1.jpg": {
+      "bytes": 88399,
+      "sha256": "9077a4b53d5d715a3d9afefad01eaeceba34ed05868f0f8a1a71a200200232b3"
+    },
+    "程序/assets/folio/original-3.jpg": {
+      "bytes": 61640,
+      "sha256": "83f10940833967802d045f8454c91a4a82b9d580b4a01a40eb6becfd96106a36"
+    },
+    "程序/assets/font.ttf": {
+      "bytes": 18444,
+      "sha256": "531b0148e9e700ca4ad91eda038bed432074af6c544cae8e9a0433c8f544c9a2"
+    },
+    "程序/assets/garden/flowers-dormant.png": {
+      "bytes": 520848,
+      "sha256": "427dff92f0ffbe06a86bf06f0e73220ebbb68566ebca0936c5e86745bda953d0"
+    },
+    "程序/assets/garden/flowers.png": {
+      "bytes": 642077,
+      "sha256": "3bf35474ed9dbe54ab888a8e660aba313f9f7d24ee41df5952b5b04a073e48ac"
+    },
+    "程序/assets/garden/valley.jpg": {
+      "bytes": 986075,
+      "sha256": "fb94d772e0a57d3dc59f23562588152db9aa1387e8c470c4d75e8b9b8cc56545"
+    },
+    "程序/assets/gothic-hall.jpg": {
+      "bytes": 1185663,
+      "sha256": "7edbf43ecb38d31f56102bad1a50276c58f5045842a2369daf8c67eb77b4fe1d"
+    },
+    "程序/assets/guard-hit.wav": {
+      "bytes": 10628,
+      "sha256": "5434edaaebd2964b7828d5d52df857e5eb7bb1e77a38630bd9903e8d87dcd007"
+    },
+    "程序/assets/guards/ember.gif": {
+      "bytes": 4387,
+      "sha256": "e09e49d126187cb2ff2cccff24d8be4ba815b548b37d3fb67420a41c79177b45"
+    },
+    "程序/assets/guards/ember.png": {
+      "bytes": 842,
+      "sha256": "3b11f0f07df176460c130b6c778af1f712ea63d1ac10bff22110381f029895cd"
+    },
+    "程序/assets/guards/frost.gif": {
+      "bytes": 5149,
+      "sha256": "4ad6887a08cd33b828c24910818d1ee95be881c7b59a1853266b799dc3e59bf3"
+    },
+    "程序/assets/guards/frost.png": {
+      "bytes": 923,
+      "sha256": "ae35973db4b4e31b5fec59c952a433049c6fd4f19a869ed6f779ee5d404cdc17"
+    },
+    "程序/assets/guards/moss.gif": {
+      "bytes": 4391,
+      "sha256": "8f7f9e8b4a141fbbe9c6690736aa8b5fcce006e8956f29b1d2ceab274dd56b35"
+    },
+    "程序/assets/guards/moss.png": {
+      "bytes": 858,
+      "sha256": "943d41d5141dcc596b7693a1fca1cf8c6094964225c8216e2b70dd1034899cc0"
+    },
+    "程序/assets/guards/preview.gif": {
+      "bytes": 10873,
+      "sha256": "43939e71c6bab3c0e619573a7243d8753c681dcb7d9853365fffed6fd27c2ae8"
+    },
+    "程序/assets/guards/tide.gif": {
+      "bytes": 3990,
+      "sha256": "3e5bb3b63a542be2c0e5220231b82455793d73c890bbec22d2261b0c75bc8090"
+    },
+    "程序/assets/guards/tide.png": {
+      "bytes": 781,
+      "sha256": "5894b15b7ce37300ead6001327a9aeef3c4ada8322367fc81757f89b51b7583e"
+    },
+    "程序/assets/heroes/bell-idle.png": {
+      "bytes": 1816532,
+      "sha256": "e0890eb19706d397def6156282b17b19a85d6a60c827a0c7f290ac3fc8effcd5"
+    },
+    "程序/assets/heroes/bell-walk.png": {
+      "bytes": 81698,
+      "sha256": "cc3667ae6cec4940dad0c8dc347fe848600703a0fd7631593b0e3fba64bdad5f"
+    },
+    "程序/assets/heroes/ember-idle.png": {
+      "bytes": 1753435,
+      "sha256": "d3eae4604be7226a5dcefc605b054f73618e18a926eb9e1cd2d768f009690844"
+    },
+    "程序/assets/heroes/ember-walk.png": {
+      "bytes": 77672,
+      "sha256": "bb7bd33d83424d155713a10a7eef480bcaf99c40d693e71de2904aec23538061"
+    },
+    "程序/assets/heroes/fleece-idle.png": {
+      "bytes": 1269443,
+      "sha256": "7248c3b442fffe562ab11445596909aa5e443455a63de2116329f6c3ef933192"
+    },
+    "程序/assets/heroes/fleece-walk.png": {
+      "bytes": 61673,
+      "sha256": "d7877341b527e007c9c08b5fd41a0e2a1d7e3a83bacd217d4c771c9bad6c7373"
+    },
+    "程序/assets/heroes/portraits/bell.png": {
+      "bytes": 332307,
+      "sha256": "49617a89db6f9008b9f52e80c1875b4cd1125292d2bd3fe08cd7cbc5524bee7f"
+    },
+    "程序/assets/heroes/portraits/ember.png": {
+      "bytes": 331005,
+      "sha256": "74db5cf9b813ee32702c83096b87c712b8fe0872199ee0160b2c01a70538b0bc"
+    },
+    "程序/assets/heroes/portraits/fleece.png": {
+      "bytes": 301853,
+      "sha256": "2e50fec3210405c396b7483287ad96a11b971fbc22aa5258d1f8773f005a16e1"
+    },
+    "程序/assets/heroes/portraits/rin.png": {
+      "bytes": 287448,
+      "sha256": "56097bf6777c111154bdab098ab1f1144995b74c3e545012d79c87e3b948c194"
+    },
+    "程序/assets/heroes/portraits/tenma.png": {
+      "bytes": 380074,
+      "sha256": "b04014ff688a35bf6d1f3bff35f111a47312c497da35120bdc2691f6fd9b57ba"
+    },
+    "程序/assets/heroes/portraits/teto.png": {
+      "bytes": 176963,
+      "sha256": "e85d656343c23390da0570c5ff91741d1be151df6a5e979ab0adb68eb0a8ebd5"
+    },
+    "程序/assets/heroes/portraits/twig.png": {
+      "bytes": 243660,
+      "sha256": "fd3f60399c60d0e45831cada2ff262e3ea79e4034e5197ff92c395356e79f72c"
+    },
+    "程序/assets/heroes/portraits/yuzu.png": {
+      "bytes": 378834,
+      "sha256": "1eca9a565ed2ce9f8ae169cba673d4a24ca30431c79e354acb304f1dd50212f9"
+    },
+    "程序/assets/heroes/rin-idle.png": {
+      "bytes": 1231983,
+      "sha256": "9818769e0df2cdab8072296823eecdb40c41cbd5239cfae16737742cac7dadcf"
+    },
+    "程序/assets/heroes/rin-walk.png": {
+      "bytes": 57607,
+      "sha256": "bb2c57d7be77b2980d966220d73cd00a997de46da8ea09ec72d74288dc820fdf"
+    },
+    "程序/assets/heroes/tenma-idle.png": {
+      "bytes": 1876341,
+      "sha256": "adfdd360eab5b25e51cfcf18584195dc28eae7e81a8460b98ea054690b463fec"
+    },
+    "程序/assets/heroes/tenma-walk.png": {
+      "bytes": 75434,
+      "sha256": "cc91182ba4c7f49d9a36a32ecf313e5d5bac7ebebe89194c305b6e7e4c04f4b9"
+    },
+    "程序/assets/heroes/teto-idle.png": {
+      "bytes": 1602445,
+      "sha256": "bffde5cbdbcfff7e34e0ae8afe99a5c20f13ad86f0d9ff2e97d92108888594fc"
+    },
+    "程序/assets/heroes/teto-walk.png": {
+      "bytes": 70929,
+      "sha256": "fb00e2bcdf830cd589044638bccef620d423c8c31082804fe4e0d8666fef53d9"
+    },
+    "程序/assets/heroes/twig-idle.png": {
+      "bytes": 1975626,
+      "sha256": "26067bcbcd2fe12fccb18640bb98b62d01d40ab0bbdb7e928a5b29d5767d66f9"
+    },
+    "程序/assets/heroes/twig-walk.png": {
+      "bytes": 83688,
+      "sha256": "0697fd66ddf82a6ace67fd8589613e861c906bcf5b74cce584a1a17111b90bd6"
+    },
+    "程序/assets/heroes/yuzu-idle.png": {
+      "bytes": 1589481,
+      "sha256": "1b9a438126f172d192fa5b2ddabc673f8e4c9b405050495089bef638eaff3f29"
+    },
+    "程序/assets/heroes/yuzu-walk.png": {
+      "bytes": 73908,
+      "sha256": "11ce53292668c936f31e9b599490bbab09f9a6f8125603f22189c59e5a8ea381"
+    },
+    "程序/assets/LongCang-Regular.ttf": {
+      "bytes": 5162508,
+      "sha256": "e5bf2c3f24ef2327c6f136d8f73e2f9dfdf44896fdbeb35a9515f44777bb91bc"
+    },
+    "程序/assets/LXGWWenKaiLite-Medium.ttf": {
+      "bytes": 13801408,
+      "sha256": "9282063131640c9558a102560cf6d6f8ecc4bb441e74f2bcff032ce4786238d0"
+    },
+    "程序/assets/menu-theme.flac": {
+      "bytes": 35216666,
+      "sha256": "8a8699298e17726da6b07981733282e323c3024f39274233fa63f91349a1e76e"
+    },
+    "程序/assets/README.md": {
+      "bytes": 2176,
+      "sha256": "0cbab5b77747236aca334967bb690d48388ecbd353b1f4a6e53772b43e7d8fc3"
+    },
+    "程序/assets/ruins-theme.wav": {
+      "bytes": 1100780,
+      "sha256": "75ff2a52cfe2cdff2dab7d24e542e34d73e7708e4a9d0ccecd9587bf20a6962a"
+    },
+    "程序/assets/ruins-zh.ttf": {
+      "bytes": 133972,
+      "sha256": "110872df345e78a3f129a805077ddc022aadc5226d69e67c73f21f8e11be4249"
+    },
+    "程序/assets/sfx/blade-hit.wav": {
+      "bytes": 18604,
+      "sha256": "0b2bb349896bcd131c06d3f7e1b40af039844e068f3e562ffbfe1c5c9bf8b56c"
+    },
+    "程序/assets/sfx/blade-miss.wav": {
+      "bytes": 12204,
+      "sha256": "641af2b29dd047cd1ec5973b41492f919cc2383e083039ab14e6396615726251"
+    },
+    "程序/assets/sfx/click.wav": {
+      "bytes": 5036,
+      "sha256": "be8429ec59461035a5892d40c5db5bfc63afa26337c77c47b674ea0a6ba7e6c3"
+    },
+    "程序/assets/sfx/judgment.wav": {
+      "bytes": 66604,
+      "sha256": "352776644415767c3e21909196a3c4a05814c796c9ec24da7c11096e87984d3b"
+    },
+    "程序/assets/sfx/moon-slash.wav": {
+      "bytes": 46124,
+      "sha256": "a74d1801b31c47b2b763cc9b5e3ee0d4f3e723352a0fd1cc30497e82b5f95b6f"
+    },
+    "程序/assets/sfx/phantom-zone.wav": {
+      "bytes": 69164,
+      "sha256": "8e50c697b7742aebad0609ed4536ad351b2484c1d96bc138e6a5ea3e457b47c0"
+    },
+    "程序/assets/sfx/silver-spear.wav": {
+      "bytes": 43564,
+      "sha256": "af94e93588098fd4678db2e51e124e1e063e961d16426bcd3f4b00483d9b19aa"
+    },
+    "程序/assets/sfx/starburst.wav": {
+      "bytes": 64044,
+      "sha256": "3db381a5342e700ee70bc020fe4fb409f61bca8aab36cb0c5e3939c96923cf95"
+    },
+    "程序/assets/sfx/ui-chime.wav": {
+      "bytes": 23084,
+      "sha256": "2de690fd4efbf1e6507f5732869f20ed531b5c67cb3360c6b97fba0db8703b51"
+    },
+    "程序/assets/sfx/void-edge.wav": {
+      "bytes": 76204,
+      "sha256": "49a690b4750a0a897ecb521b165fb3f765d4321f72e11f9c7717114bba2d103d"
+    },
+    "程序/assets/sfx/wind-whip.wav": {
+      "bytes": 37164,
+      "sha256": "deb68f0d5c10d38449e23176698f12c698b6e27bd14fc4637da1791df4a6b4ee"
+    },
+    "程序/assets/step-sand.wav": {
+      "bytes": 5556,
+      "sha256": "ee9df1e78894bf3aaf4ed2586454bd391e82bfe0ab701ade6ea94d685145ede1"
+    },
+    "程序/assets/step-stone.wav": {
+      "bytes": 4454,
+      "sha256": "1187a154a433764fe0404845f86b8f3180619420aaaf4de60405c64d7dcf54eb"
+    },
+    "程序/assets/UnifrakturMaguntia-Book.ttf": {
+      "bytes": 88508,
+      "sha256": "d64afc0547059dd2e4a78da48bda0aba0a9901be58c7f8c201a8b2b6b4492cc8"
+    },
+    "程序/licenses/LongCang-OFL.txt": {
+      "bytes": 4483,
+      "sha256": "98e35ae1e3a953dfdaa2c40fb1face14b37088ed074daeab03e80dcb5fefa2bd"
+    },
+    "程序/licenses/LXGWWenKaiLite-OFL.txt": {
+      "bytes": 5270,
+      "sha256": "7752fbb4e6c855f73a57a30caac80f583115658c656e11383d741571ddfa8882"
+    },
+    "程序/licenses/NotoSansSC-OFL.txt": {
+      "bytes": 4481,
+      "sha256": "e35ffdebb2225b49814c31889cbb3ce69cb3509e6a9f431edaba5e1a6de8cd15"
+    },
+    "程序/licenses/TUFFY.md": {
+      "bytes": 135,
+      "sha256": "875e558f7e9e9442d422b5aa059cc582f758f5851b3f5eaa9eac8f25c659e282"
+    },
+    "程序/licenses/UnifrakturMaguntia-OFL.txt": {
+      "bytes": 4511,
+      "sha256": "96199bf9ff12dd471a66911dee95440737b437e7f5a6fd30e9e950c16d66e8df"
+    },
+    "程序/licenses/SFML.md": {
+      "bytes": 876,
+      "sha256": "6fcb099a677ac6198ddf9ae8f3a368fe1880eb62ecf4bc56d8914969edb1c563"
+    },
+    "程序/licenses/miniaudio.txt": {
+      "bytes": 2425,
+      "sha256": "bd4b418451619e6a073314e61c30e06ab6c91edc4b854fbff1b8c7d5a552ae24"
+    },
+    "源码核查/src/engine.hpp": {
+      "bytes": 16693,
+      "sha256": "44e7c1e1fe96eaa1da0e3156c10721174fa38cc6a0fbf526c571494714ade531"
+    },
+    "源码核查/src/json_protocol.hpp": {
+      "bytes": 2459,
+      "sha256": "05d2db9f1d2685714d863bae6a800dbb26c739c24595b2098c4eadcb23ab411e"
+    },
+    "源码核查/src/main.cpp": {
+      "bytes": 974,
+      "sha256": "9e60c736b9da73f3e2cec484edb28b6796756a9cacf81a43c16935fbb14963a4"
+    },
+    "源码核查/src/native/main.cpp": {
+      "bytes": 147973,
+      "sha256": "bcddfdb374ecdd24c111f4499ee799acb633d7ec001a98383202554c9873507b"
+    },
+    "源码核查/src/native/music.cpp": {
+      "bytes": 4489,
+      "sha256": "bc8d887cf6bd89a81e21a16cdbc16e24067921c3a5f4bc9ffa4bafd3ef9227ed"
+    },
+    "源码核查/src/native/music.hpp": {
+      "bytes": 601,
+      "sha256": "4804579eeb5015926fb999cfd63ec7a8fdb002acccea38e0a140404c4b6cf562"
+    },
+    "源码核查/src/session.hpp": {
+      "bytes": 25287,
+      "sha256": "2063fdf5439bbe9bebc7b0eff14bcb570a71b3589f66dc9e316e085b527a3fa3"
+    },
+    "源码核查/src/structures.hpp": {
+      "bytes": 2765,
+      "sha256": "ad7c802ade7c106d2034472eedfe02c7f5a838e9391d3cccc62a040068796038"
+    },
+    "源码核查/tests/core_tests.cpp": {
+      "bytes": 14155,
+      "sha256": "dce27130282ad8dd342530f7702eea2d7f78d5978ccc8cc2aaf8852fdf4dcfd8"
+    },
+    "源码核查/tests/session_tests.cpp": {
+      "bytes": 22013,
+      "sha256": "69f83d74de04ee32b52521f605c682202472825d35ca50f3c2bef96f0335639e"
+    },
+    "源码核查/tests/verify.py": {
+      "bytes": 786,
+      "sha256": "a503d478d404b433064a3011ded6de07ab068417a43bd30201bcf0865aae35c4"
+    },
+    "源码核查/tests/验证记录.txt": {
+      "bytes": 135,
+      "sha256": "9b13ad259d9985a269953288bd3a7c36536edee102c67d3be6721be7b8138bdb"
+    },
+    "源码核查/README.md": {
+      "bytes": 3098,
+      "sha256": "50efd08688050d036f54695adef42e788379d5dc20cb8479da098b1035b4a14c"
+    },
+    "源码核查/CMakeLists.txt": {
+      "bytes": 4046,
+      "sha256": "b1522a21275b01ce7163514847e9ee581038d9546b5b0d2b9cb720ef0ab86ab9"
+    },
+    "源码核查/THIRD_PARTY.md": {
+      "bytes": 641,
+      "sha256": "5569bee09fa4ba3dd13749b0fa3dd359b735e4cf59ee02fb5335021c008f2ce3"
+    },
+    "源码核查/游戏交接说明.md": {
+      "bytes": 23527,
+      "sha256": "8e1fe31591734bc2eb1e3d2aad907545fd5f97c78ad7966d61157c85c08f38e7"
+    },
+    "源码核查/run.py": {
+      "bytes": 912,
+      "sha256": "fc62ffdb922e593714e757f8ad1970e31189463ed14f36b6f7583c2e9cc8dfba"
+    },
+    "源码核查/package_submission.py": {
+      "bytes": 4767,
+      "sha256": "ba051f4b6ddec782bf3b028da597dc63b062bb84a81378613c6962b9f902de6e"
+    },
+    "启动游戏.vbs": {
+      "bytes": 686,
+      "sha256": "0cb3b48801311ebfddc8084577193d9c205e9988f970666ec9ae070fef797561"
+    },
+    "请先阅读.txt": {
+      "bytes": 1226,
+      "sha256": "3cb7fad223c0cbca0a600b52185f8540a07476627b4f5122bc0feb20245768c2"
+    }
+  }
+}

@@ -34,6 +34,11 @@ template <class T> class RingQueue {
 public:
     explicit RingQueue(size_t capacity = 16) : data(std::max(size_t(2), capacity)) {}
     bool empty() const { return head == tail; }
+    std::vector<T> snapshot() const {
+        std::vector<T> result;
+        for (size_t i = head; i != tail; i = (i + 1) % data.size()) result.push_back(data[i]);
+        return result;
+    }
     void push(const T& value) {
         if ((tail + 1) % data.size() == head) grow();
         data[tail] = value; tail = (tail + 1) % data.size();
@@ -50,6 +55,7 @@ template <class T, class Compare> class MinHeap {
     Compare before;
 public:
     bool empty() const { return data.empty(); }
+    const std::vector<T>& snapshot() const { return data; }
     void push(const T& value) {
         data.push_back(value);
         size_t i = data.size() - 1;

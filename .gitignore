@@ -13,3 +13,6 @@ platforms/Windows/app/
 platforms/Windows/runtime/
 platforms/macOS/BYOW.app/
 platforms/macOS/saves/
+
+# Local submission and presentation drafts
+/output/

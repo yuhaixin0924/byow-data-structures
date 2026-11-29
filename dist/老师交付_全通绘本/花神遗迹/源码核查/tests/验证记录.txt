@@ -1,0 +1,1 @@
+当前验证为 C++ core_tests 与 session_tests。运行 python tests/verify.py 或 CTest。实测结果见 dist/交付验证.txt。

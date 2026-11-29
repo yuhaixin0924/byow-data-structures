@@ -1,7 +1,7 @@
-# macOS
+# macOS 原生版
 
-在 Apple Silicon Mac 上双击 `BYOW.app` 运行已打包版本。应用包由仓库根目录的 `python3 package_macos.py` 生成，包含 Java runtime。
+在仓库根目录运行 python3 run.py，或双击启动游戏.command，构建并启动 C++ 原生版。
 
-需要从源码启动时，双击 `启动游戏.command`。首次运行需要 Python 3.10+、JDK 17+ 和 C++17 编译器。
+需要 Python 3、CMake 3.24+、Git 和 C++17 编译器。首次配置联网获取 SFML。
 
-应用包和存档均保存在此目录，属于本机生成数据，不纳入 Git。
+尚未在 Mac 实机验证。Windows 课程包不能在 macOS 上运行。

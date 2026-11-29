@@ -30,6 +30,7 @@ struct Edge { int a, b, weight; bool tree; };
 struct SearchResult {
     std::string algorithm;
     std::vector<int> path, order;
+    std::vector<std::vector<int>> frontier; // 仅演示模式记录每次展开后的待处理格。
     int cost = 0;
     double micros = 0;
 };
@@ -141,7 +142,7 @@ public:
         while(!queue.empty()) {int u=queue.pop();for(int v:adjacency[u])if(d[v]<0){d[v]=d[u]+1;queue.push(v);}}
         return d;
     }
-    SearchResult search(int source,int target,const std::string& algorithm) const {
+    SearchResult search(int source,int target,const std::string& algorithm,bool trace=false) const {
         SearchResult result;result.algorithm=algorithm;
         auto begin=std::chrono::steady_clock::now();
         if(!walkable(source)||!walkable(target))return result;
@@ -149,8 +150,12 @@ public:
         if(algorithm=="BFS") {
             RingQueue<int> queue;queue.push(source);
             while(!queue.empty()) {
-                int u=queue.pop();result.order.push_back(u);if(u==target)break;
+                int u=queue.pop();result.order.push_back(u);if(u==target) {
+                    if(trace)result.frontier.push_back(queue.snapshot());
+                    break;
+                }
                 for(int v:adjacency[u])if(distance[v]==INF){distance[v]=distance[u]+1;parent[v]=u;queue.push(v);}
+                if(trace)result.frontier.push_back(queue.snapshot());
             }
         } else {
             struct Node{int priority,distance,id;};
@@ -163,11 +168,23 @@ public:
             while(!heap.empty()) {
                 auto node=heap.pop();int u=node.id;
                 if(node.distance!=distance[u])continue; // 忽略被后续松弛替代的堆条目。
-                result.order.push_back(u);if(u==target)break;
+                result.order.push_back(u);if(u==target) {
+                    if(trace) {
+                        std::vector<int> pending;
+                        for(const auto& entry:heap.snapshot())pending.push_back(entry.id);
+                        result.frontier.push_back(std::move(pending));
+                    }
+                    break;
+                }
                 for(int v:adjacency[u]) {
                     int candidate=distance[u]+cost(v);
                     if(candidate<distance[v]) {distance[v]=candidate;parent[v]=u;
                         heap.push({candidate+(algorithm=="ASTAR"?manhattan(v,target):0),candidate,v});}
+                }
+                if(trace) {
+                    std::vector<int> pending;
+                    for(const auto& entry:heap.snapshot())pending.push_back(entry.id);
+                    result.frontier.push_back(std::move(pending));
                 }
             }
         }
